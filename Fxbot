@@ -1,0 +1,311 @@
+import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:math';
+
+void main() {
+  runApp(const UltimateFXBotApp());
+}
+
+class UltimateFXBotApp extends StatelessWidget {
+  const UltimateFXBotApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Ultimate FX Bot',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF0F1621),
+        primaryColor: Colors.teal,
+      ),
+      home: const DashboardScreen(),
+    );
+  }
+}
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  int pairsMonitored = 5;
+  int activeSignals = 0;
+  int cooldownSeconds = 180;
+  String lastUpdate = "8:11:48 PM";
+  Timer? timer;
+
+  final List<Map<String, dynamic>> pairs = [
+    {"code": "EUR", "pair": "EUR/USD", "status": "WAITING"},
+    {"code": "AUD", "pair": "AUD/USD", "status": "WAITING"},
+    {"code": "GBP", "pair": "GBP/USD", "status": "WAITING"},
+    {"code": "USD", "pair": "USD/JPY", "status": "WAITING"},
+    {"code": "NZD", "pair": "NZD/USD", "status": "WAITING"},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Simulate cooldown countdown
+    timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      setState(() {
+        if (cooldownSeconds > 0) cooldownSeconds--;
+      });
+    });
+
+    // Simulate random signal generation every 30 seconds
+    Timer.periodic(const Duration(seconds: 30), (t) {
+      setState(() {
+        activeSignals = Random().nextInt(4);
+        lastUpdate = "\( {DateTime.now().hour}: \){DateTime.now().minute.toString().padLeft(2,'0')}:${DateTime.now().second.toString().padLeft(2,'0')} ${DateTime.now().hour >= 12 ? 'PM' : 'AM'}";
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  Widget buildIndicatorCard(String title, String value, Color valueColor) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A2332),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          children: [
+            Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            const SizedBox(height: 8),
+            Text(value,
+                style: TextStyle(
+                    fontSize: 28, fontWeight: FontWeight.bold, color: valueColor)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildPairCard(Map<String, dynamic> pairData) {
+    double rsiValue = 30 + Random().nextDouble() * 40; // Simulated RSI 30-70
+
+    return Card(
+      color: const Color(0xFF1A2332),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: Colors.teal.shade700,
+                      child: Text(pairData["code"], style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(pairData["pair"], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+                Chip(
+                  label: Text(pairData["status"], style: const TextStyle(fontSize: 12)),
+                  backgroundColor: pairData["status"] == "WAITING" ? Colors.grey.shade700 : Colors.green.shade700,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IndicatorBox(title: "EMA 9", value: "---"),
+                IndicatorBox(title: "EMA 21", value: "---"),
+                IndicatorBox(title: "MACD", value: "---"),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IndicatorBox(title: "SMA 20", value: "---"),
+                IndicatorBox(title: "SMA 50", value: "---"),
+                IndicatorBox(title: "SMA 200", value: "---"),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                const Text("RSI (14)", style: TextStyle(color: Colors.grey)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Container(
+                        height: 20,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          gradient: const LinearGradient(colors: [Colors.red, Colors.yellow, Colors.green]),
+                        ),
+                      ),
+                      Container(
+                        height: 20,
+                        width: MediaQuery.of(context).size.width * (rsiValue / 100),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          color: Colors.transparent,
+                        ),
+                      ),
+                      Positioned(
+                        left: MediaQuery.of(context).size.width * (rsiValue / 100) - 12,
+                        top: 0,
+                        child: const CircleAvatar(radius: 8, backgroundColor: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text("Oversold", style: TextStyle(fontSize: 12, color: Colors.red)),
+                Text("Neutral", style: TextStyle(fontSize: 12, color: Colors.yellow)),
+                Text("Overbought", style: TextStyle(fontSize: 12, color: Colors.green)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Colors.teal, Colors.cyan]),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.trending_up, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Ultimate FX Bot", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Text("Trading Signal Dashboard", style: TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+          ],
+        ),
+        actions: const [
+          Icon(Icons.settings),
+          SizedBox(width: 16),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                buildIndicatorCard("PAIRS MONITORED", "$pairsMonitored", Colors.white),
+                const SizedBox(width: 16),
+                buildIndicatorCard("ACTIVE SIGNALS", "$activeSignals", activeSignals > 0 ? Colors.green : Colors.white),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                buildIndicatorCard("COOLDOWN", "${cooldownSeconds}s", Colors.orange),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: const Color(0xFF1A2332), borderRadius: BorderRadius.circular(16)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text("LAST UPDATE", style: TextStyle(color: Colors.grey)),
+                        Text(lastUpdate, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Expanded(
+              child: ListView.builder(
+                itemCount: pairs.length,
+                itemBuilder: (context, index) => buildPairCard(pairs[index]),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ElevatedButton.icon(
+          onPressed: cooldownSeconds == 0 ? () {
+            setState(() {
+              cooldownSeconds = 180;
+              // Simulate generating signals
+              activeSignals = Random().nextInt(3) + 1;
+            });
+          } : null,
+          icon: const Icon(Icons.refresh),
+          label: const Text("Generate Signals", style: TextStyle(fontSize: 18)),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.green,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class IndicatorBox extends StatelessWidget {
+  final String title;
+  final String value;
+
+  const IndicatorBox({super.key, required this.title, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF121A26),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+}
